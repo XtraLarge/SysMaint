@@ -426,6 +426,8 @@ start_parallel_job() {
         printf 'UNREACHABLE\n' > "$job_result"
       elif [[ $rc == 4 ]]; then
         printf 'AUDIT-FAILED\n' > "$job_result"
+      elif [[ $rc == 5 ]]; then
+        printf 'DEFERRED\n' > "$job_result"
       else
         printf 'FAILED|%s\n' "$rc" > "$job_result"
       fi
@@ -481,6 +483,11 @@ finish_parallel_job() {
     audit_failed_hosts+=("$job_name")
     ((audit_failed+=1))
     append_status "$job_name" "$job_ip" "$FLAG" "AUDIT-FAILED" "Erreichbar, Audit nicht durchfuehrbar"
+  elif [[ $result == DEFERRED ]]; then
+    printf '%b%s%b\n' "$TEXT_YELLOW" "$job_name zurueckgestellt (pre-update-Hook)" "$TEXT_RESET"
+    deferred_hosts+=("$job_name")
+    ((deferred+=1))
+    append_status "$job_name" "$job_ip" "$FLAG" "DEFERRED" "Vom pre-update-Hook zurueckgestellt (Details im Job-Log)"
   else
     rc=${result#FAILED|}
     printf '%b%s%b\n' "$TEXT_RED_B" "$job_name fehlgeschlagen (rc=$rc)" "$TEXT_RESET"
@@ -717,11 +724,13 @@ matched=0
 failed=0
 unreachable=0
 audit_failed=0
+deferred=0
 skipped=0
 filtered_out=0
 failed_hosts=()
 unreachable_hosts=()
 audit_failed_hosts=()
+deferred_hosts=()
 running_jobs=0
 declare -a JOB_PIDS=()
 declare -a JOB_NAMES=()
@@ -793,6 +802,11 @@ for LINE in "${HOSTNAMES[@]}"; do
         audit_failed_hosts+=("$Name")
         ((audit_failed+=1))
         append_status "$Name" "$IP" "$FLAG" "AUDIT-FAILED" "Erreichbar, Audit nicht durchfuehrbar"
+      elif [[ $rc == 5 ]]; then
+        printf '%b%s%b\n' "$TEXT_YELLOW" "$Name zurueckgestellt (pre-update-Hook)" "$TEXT_RESET"
+        deferred_hosts+=("$Name")
+        ((deferred+=1))
+        append_status "$Name" "$IP" "$FLAG" "DEFERRED" "Vom pre-update-Hook zurueckgestellt (Details im Job-Log)"
       else
         printf '%b%s%b\n' "$TEXT_RED_B" "$Name fehlgeschlagen (rc=$rc)" "$TEXT_RESET"
         failed_hosts+=("$Name")
@@ -830,6 +844,7 @@ info "Übersprungen: $skipped"
 info "Fehlgeschlagen: $failed"
 info "Nicht erreichbar: $unreachable"
 info "Audit fehlgeschlagen (erreichbar): $audit_failed"
+info "Zurueckgestellt (pre-update-Hook): $deferred"
 
 if (( unreachable > 0 )); then
   unreachable_hosts_text=$(printf '\n%s' "${unreachable_hosts[@]}")
@@ -844,6 +859,11 @@ fi
 if (( audit_failed > 0 )); then
   audit_failed_hosts_text=$(printf '\n%s' "${audit_failed_hosts[@]}")
   warn "Audit nicht durchfuehrbar (erreichbar): ${audit_failed_hosts_text}"
+fi
+
+if (( deferred > 0 )); then
+  deferred_hosts_text=$(printf '\n%s' "${deferred_hosts[@]}")
+  warn "Zurueckgestellt (pre-update-Hook): ${deferred_hosts_text}"
 fi
 
 if (( failed > 0 || unreachable > 0 || audit_failed > 0 )); then
