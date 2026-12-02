@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Update task: while the pre-update hook holds packages, no automatic reboot is
+  queued for the host in that run (also with `FR=1`); previously a pending
+  `reboot-required` still queued a reboot that interrupted the protected
+  service. Reported by the automated review of #21.
 - Update task: optional host-local pre-update hook `/etc/sysmaint/pre-update`
   (Debian/Proxmox). It can hold back packages for one run or defer the update
   of the host; both are reported as new status `DEFERRED` in `manage.sh` and

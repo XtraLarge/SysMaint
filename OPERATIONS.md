@@ -79,7 +79,9 @@ before `dist-upgrade`:
 - Exit code `0` and empty stdout: update as usual.
 - Exit code `0` and package names on stdout (whitespace separated): these
   packages are held (`apt-mark hold`) for this run only and released again
-  afterwards. Packages that were already held stay untouched.
+  afterwards. Packages that were already held stay untouched. No automatic
+  reboot is queued for this host in this run (not even with `FR=1`), because
+  a reboot would interrupt what the hook protects; the run reports this.
 - Any other exit code: the update on this host is deferred for this run.
   Messages for the log belong on stderr.
 
