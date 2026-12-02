@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update task: optional host-local pre-update hook `/etc/sysmaint/pre-update`
+  (Debian/Proxmox). It can hold back packages for one run or defer the update
+  of the host; both are reported as new status `DEFERRED` in `manage.sh` and
+  in the weekly summary. Use case: do not restart a container runtime while a
+  stateful service (e.g. a backup server) is in the middle of a job.
 - Keys task: keep a symlinked `authorized_keys` (Proxmox cluster file) instead of replacing it with a local file; fixes duplicated managed blocks piling up in the cluster file after each reboot.
 - Add `run-weekly.sh`: weekly run of all tasks with summary and mail report.
 - Add `run-verify.sh`: post-run verification (reachability, reboot, keys,
