@@ -120,9 +120,14 @@ elif (( rc != 0 )); then
   exit "$rc"
 fi
 
-queue_reboot_if_needed
-
-if held=$(grep -m1 '^SYSMAINT-HELD:' "$update_log"); then
+# Haelt der Hook Pakete zurueck, schuetzt er gerade laufende Dienste: dann auch
+# keinen automatischen Neustart vormerken (auch nicht mit FR=1), sonst wuerde der
+# Neustart genau das unterbrechen, was der Hook schuetzen soll.
+held=$(grep -m1 '^SYSMAINT-HELD:' "$update_log" || true)
+if [[ -n $held ]]; then
   warn "${Name}: Pakete in diesem Lauf zurueckgehalten (pre-update-Hook):${held#SYSMAINT-HELD:}"
+  warn "${Name}: Automatischer Neustart in diesem Lauf zurueckgestellt (pre-update-Hook aktiv)"
   exit 5
 fi
+
+queue_reboot_if_needed
