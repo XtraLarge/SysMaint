@@ -68,6 +68,27 @@ Behavior:
 - Queues reboots instead of triggering them immediately.
 - Schedules queued reboots only after all hosts were processed.
 
+### Pre-update hook (Debian/Proxmox)
+
+A host can protect services that must not be restarted at an arbitrary time
+(e.g. a backup server in the middle of a job) with an optional, host-local
+executable `/etc/sysmaint/pre-update`. It is not part of this repository; the
+host owner installs it. The update task runs it after `apt-get update` and
+before `dist-upgrade`:
+
+- Exit code `0` and empty stdout: update as usual.
+- Exit code `0` and package names on stdout (whitespace separated): these
+  packages are held (`apt-mark hold`) for this run only and released again
+  afterwards. Packages that were already held stay untouched. No automatic
+  reboot is queued for this host in this run (not even with `FR=1`), because
+  a reboot would interrupt what the hook protects; the run reports this.
+- Any other exit code: the update on this host is deferred for this run.
+  Messages for the log belong on stderr.
+
+The task returns rc `5` in both non-default cases. `manage.sh` records this
+as status `DEFERRED` (warning, not an error, does not fail the run), and the
+weekly summary lists it under the hints, so nothing is postponed unnoticed.
+
 ## SSH key task
 
 `tasks/keys_task.sh` builds the desired managed key set from:

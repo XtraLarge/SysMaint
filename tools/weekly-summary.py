@@ -96,6 +96,9 @@ def main():
                 errors.append(f"{STEP_TITLES[step]}: {r['host']} ({r['ip']}) {res} - {r['detail']}")
             elif res == "REBOOT_QUEUED":
                 reboots.append(f"{r['host']} ({r['ip']}): {r['detail']}")
+            elif res == "DEFERRED":
+                c["zurueckgestellt"] += 1
+                warnings.append(f"{STEP_TITLES[step]}: {r['host']} ({r['ip']}) zurueckgestellt - {r['detail']}")
             elif res == "REBOOT_COVERED":
                 c["Reboot ueber Host"] += 1
             elif res in ("OK", "SKIPPED"):
