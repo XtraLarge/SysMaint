@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weekly summary: report unattended-upgrades audit gaps (GAP) as warnings instead of hiding them behind a successful task result.
 - Update task: while the pre-update hook holds packages, no automatic reboot is
   queued for the host in that run (also with `FR=1`); previously a pending
   `reboot-required` still queued a reboot that interrupted the protected
