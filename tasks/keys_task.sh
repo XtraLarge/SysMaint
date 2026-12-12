@@ -126,7 +126,8 @@ merge_config_keys() {
       for (i = 1; i < n; i++) if (f[i] ~ /^(ssh-|ecdsa-|sk-)/) return f[i + 1]
       return ""
     }
-    BEGIN { while ((getline l < uf) > 0) { b = keybody(l); if (b != "") have[b] = 1 } }
+    # Commented-out lines cannot authorize access: ignore them here.
+    BEGIN { while ((getline l < uf) > 0) { if (l ~ /^[ \t]*#/) continue; b = keybody(l); if (b != "") have[b] = 1 } }
     NF {
       b = keybody($0)
       if ((b == "" || !(b in have)) && !seen[$0]++) print
