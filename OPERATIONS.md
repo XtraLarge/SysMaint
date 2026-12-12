@@ -105,6 +105,27 @@ On the target host it:
 
 Manual entries outside that block remain untouched.
 
+Some platforms regenerate `/root/.ssh/authorized_keys` from their own
+configuration, so a block written into the file would be lost. The task
+detects them on the target and keeps the managed block in the configuration
+instead:
+
+- **OPNsense** (`/usr/local/etc/inc/config.inc` and PHP present): the block is
+  kept in the `authorizedkeys` field of user `root` in `config.xml`, applied
+  with the same functions as the web UI (`local_user_set()` + `write_config()`).
+  `write_config()` keeps the previous version in `/conf/backup`. With HA sync
+  the backup node is handled by its own run; both end up identical.
+- **Home Assistant SSH add-on** (`SUPERVISOR_TOKEN` present): the block is kept
+  in the add-on option `authorized_keys` (or `ssh.authorized_keys`), set via the
+  Supervisor API (`/addons/self/options`). The previous list is saved to
+  `/data/.ssh/authorized_keys.sysmaint.bak`, then the add-on restarts itself
+  (detached, ends the SSH session) so the file is regenerated.
+
+On these platforms the configuration is only written when the result differs,
+and a managed key whose key material already appears outside the block is not
+added a second time (manual entries keep their options). `--reset` keeps only
+the managed block, as on all other hosts.
+
 ## RSyslog task
 
 `tasks/rsyslog_task.sh` writes a forwarding configuration, validates rsyslog if available, enables the service, and restarts it.
