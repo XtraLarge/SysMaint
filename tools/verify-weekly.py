@@ -443,7 +443,10 @@ def check_backup(inventory, facts, icinga_hosts):
                    for r in icinga_hosts}
         for n, h in sorted(bpc_names.items()):
             if n not in watched:
-                warnings.append(f"BackupPC-Host {h}: im Monitoring ohne backuppc_hostname - Frische wird nicht ueberwacht")
+                if excepted({h, n}, "monitoring"):
+                    infos.append(f"BackupPC-Host {h}: ohne Frische-Ueberwachung - bekannte Ausnahme")
+                else:
+                    warnings.append(f"BackupPC-Host {h}: im Monitoring ohne backuppc_hostname - Frische wird nicht ueberwacht")
 
     if bpc_names:
         inv_names = ({norm(i["name"]) for i in inventory} | {norm(f["hostname"]) for f in facts.values()}
