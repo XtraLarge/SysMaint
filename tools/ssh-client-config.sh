@@ -129,17 +129,16 @@ for LINE in "${HOSTNAMES[@]}"; do
   } >> "$WORK_DIR/hosts"
 done
 
-: > "$BLOCK"
-if (( ${#ORDER[@]} > 0 )); then
-  {
-    printf '%s\n' "$MANAGED_BEGIN"
-    printf '# Von SysMaint aus dem Inventar erzeugt, Aenderungen hier werden ueberschrieben.\n'
-    cat "$WORK_DIR/hosts"
-    # Beendet den letzten Host-Abschnitt: was nach dem Block steht, gilt wieder fuer alle.
-    printf 'Match all\n'
-    printf '%s\n' "$MANAGED_END"
-  } > "$BLOCK"
-fi
+# Ohne passende Systeme bleibt ein vorhandener Block als leere Huelle stehen:
+# "Match all" beendet den letzten Host-Abschnitt. Fiele es weg, wuerden manuelle
+# Zeilen nach dem Block nur noch fuer den Host-Abschnitt davor gelten.
+{
+  printf '%s\n' "$MANAGED_BEGIN"
+  printf '# Von SysMaint aus dem Inventar erzeugt, Aenderungen hier werden ueberschrieben.\n'
+  cat "$WORK_DIR/hosts"
+  printf 'Match all\n'
+  printf '%s\n' "$MANAGED_END"
+} > "$BLOCK"
 
 # --- In die bestehende Datei einsetzen -------------------------------------
 if [[ -e $TARGET ]]; then
@@ -166,7 +165,7 @@ if grep -Fxq -- "$MANAGED_BEGIN" "$CURRENT"; then
   ' "$CURRENT" > "$MERGED"
 else
   cat "$CURRENT" > "$MERGED"
-  if [[ -s $BLOCK ]]; then
+  if (( ${#ORDER[@]} > 0 )); then
     if [[ -s $CURRENT ]]; then
       # fehlenden Zeilenumbruch am Dateiende ergaenzen, dann eine Leerzeile
       [[ -z $(tail -c 1 "$CURRENT") ]] || printf '\n' >> "$MERGED"

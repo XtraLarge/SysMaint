@@ -148,6 +148,8 @@ Match all
 - The name works in lower case and as written in the inventory.
 - The block is always built from the whole inventory, also with `only`. Systems
   removed from the inventory disappear from the block.
+  If none are left, an empty block with `Match all` remains, so that manual
+  lines below it keep applying to all hosts.
 - Lines outside the block stay as they are. On the first run the block is
   appended; `ssh` uses the first match per option, so manual entries above it
   take precedence (reported as a warning if they point to another address).
