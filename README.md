@@ -8,6 +8,7 @@ For productive use, keep real host inventories, SSH public keys, jump hosts, sys
 
 - Runs updates on selected Debian, Proxmox, Univention, and SUSE systems.
 - Rolls out a managed SSH key block while leaving manual `authorized_keys` entries outside that block untouched.
+- Maintains host aliases for systems behind a jump host in the SSH client configuration of the management host.
 - Deploys rsyslog forwarding.
 - Installs a baseline shell configuration.
 - Generates local AutoFS mapping files on the management host.

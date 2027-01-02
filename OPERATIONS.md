@@ -126,6 +126,37 @@ and a managed key whose key material already appears outside the block is not
 added a second time (manual entries keep their options). `--reset` keeps only
 the managed block, as on all other hosts.
 
+### SSH client configuration on the management host
+
+After the key rollout, `manage.sh` runs `tools/ssh-client-config.sh` once on the
+local system. It writes host aliases from the inventory into `~/.ssh/config`, so
+`ssh <Name>` works for systems that are only reachable through a jump host:
+
+```
+# BEGIN SYSMAINT MANAGED HOSTS
+Host branch-app
+    HostName app-01.example.net
+    User root
+    ProxyJump root@jump-gateway.example.net
+
+Match all
+# END SYSMAINT MANAGED HOSTS
+```
+
+- `SSH_CLIENT_CONFIG` in `config.sh` selects the systems: `jump` (default, only
+  entries with `JP`), `all` (every entry with `KY=1`) or `off`.
+- The name works in lower case and as written in the inventory.
+- The block is always built from the whole inventory, also with `only`. Systems
+  removed from the inventory disappear from the block.
+- Lines outside the block stay as they are. On the first run the block is
+  appended; `ssh` uses the first match per option, so manual entries above it
+  take precedence (reported as a warning if they point to another address).
+- The new version is checked with `ssh -G` and replaced atomically. The previous
+  version is kept as `~/.ssh/config.sysmaint.bak`. With damaged block markers
+  the file is left unchanged and the run reports an error.
+- `--reset` only affects `authorized_keys`, not the client configuration.
+- Preview without changes: `./tools/ssh-client-config.sh --dry-run`
+
 ## RSyslog task
 
 `tasks/rsyslog_task.sh` writes a forwarding configuration, validates rsyslog if available, enables the service, and restarts it.
