@@ -25,6 +25,7 @@ bash -n \
   "$BASE_DIR/run-weekly.sh" \
   "$BASE_DIR/run-verify.sh" \
   "$BASE_DIR/tools/inventory-list.sh" \
+  "$BASE_DIR/tools/ssh-client-config.sh" \
   "$BASE_DIR/tools/check_sysmaint_weekly" \
   "$BASE_DIR/.Systems.sh"
 

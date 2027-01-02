@@ -52,7 +52,8 @@ export_optional_config() {
     SHELL_PACKAGES_DEFAULT SHELL_PACKAGES_D SHELL_PACKAGES_U SHELL_PACKAGES_S SHELL_PACKAGES_B SHELL_PACKAGES_X \
     AUTOFS_PACKAGES_DEFAULT AUTOFS_PACKAGES_D AUTOFS_PACKAGES_U AUTOFS_PACKAGES_S AUTOFS_PACKAGES_B AUTOFS_PACKAGES_X \
     AUTOFS_BASEDIR AUTOFS_MAPS_DIR AUTOFS_FILESYSTEMS \
-    UU_KNOWN_SURP_HOSTS
+    UU_KNOWN_SURP_HOSTS \
+    SSH_CLIENT_CONFIG SSH_CLIENT_CONFIG_FILE
   do
     if declare -p "$var_name" >/dev/null 2>&1; then
       export "$var_name"
@@ -310,6 +311,25 @@ reload_autofs_after_run_if_needed() {
   fi
 
   warn "Kein unterstützter Service-Manager für AutoFS gefunden"
+}
+
+# Nach der SSH-Key-Aufgabe einmal je Lauf: Host-Kurznamen in der lokalen
+# SSH-Client-Konfiguration pflegen. Nicht je Host, weil parallele Jobs sonst
+# gleichzeitig dieselbe Datei schreiben. Immer aus dem ganzen Inventar, auch
+# bei --only, damit der Block vollstaendig bleibt.
+update_ssh_client_config() {
+  local local_name
+  local_name=$(hostname 2>/dev/null || echo localhost)
+
+  print_host_banner "$local_name (lokale SSH-Client-Konfiguration)"
+  if CONFIG_FILE="$CONFIG_FILE" SYSTEMS_FILE="$SYSTEMS_FILE" SSH_USER="$SSH_USER" \
+    "$BASE_DIR/tools/ssh-client-config.sh"; then
+    append_status "$local_name" "localhost" "$FLAG" "INFO" "SSH-Client-Konfiguration geprueft"
+  else
+    failed_hosts+=("$local_name (SSH-Client-Konfiguration)")
+    ((failed+=1))
+    append_status "$local_name" "localhost" "$FLAG" "FAILED" "SSH-Client-Konfiguration nicht aktualisiert"
+  fi
 }
 
 build_local_execution_scope() {
@@ -825,6 +845,8 @@ if [[ $FLAG == "UP" ]]; then
   schedule_queued_reboots "$REBOOT_QUEUE_FILE"
 elif [[ $FLAG == "AF" ]]; then
   reload_autofs_after_run_if_needed
+elif [[ $FLAG == "KY" ]]; then
+  update_ssh_client_config
 fi
 
 if (( matched == 0 )); then

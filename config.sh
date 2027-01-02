@@ -21,6 +21,10 @@ AUTOFS_PACKAGES_S=${AUTOFS_PACKAGES_S:-"autofs cifs-utils nfs-client sshfs"}
 AUTOFS_PACKAGES_B=${AUTOFS_PACKAGES_B:-""}
 AUTOFS_PACKAGES_X=${AUTOFS_PACKAGES_X:-""}
 
+# Host-Kurznamen in der SSH-Client-Konfiguration des Management-Hosts:
+# jump = nur Systeme mit Jump-Host, all = alle Systeme mit KY=1, off = aus
+SSH_CLIENT_CONFIG=${SSH_CLIENT_CONFIG:-jump}
+
 RSYSLOG_TARGET_HOST=${RSYSLOG_TARGET_HOST:-syslog.home.arpa}
 RSYSLOG_TARGET_PORT=${RSYSLOG_TARGET_PORT:-1514}
 RSYSLOG_TARGET_PROTOCOL=${RSYSLOG_TARGET_PROTOCOL:-udp}

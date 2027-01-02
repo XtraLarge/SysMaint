@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keys task: after each run, maintain a managed block with host aliases in the
+  SSH client configuration of the management host (`~/.ssh/config`), generated
+  from the inventory. `ssh <name>` then also works for systems behind a jump
+  host. Scope via `SSH_CLIENT_CONFIG` (`jump`, `all`, `off`); manual entries
+  stay untouched and take precedence.
 - Proxmox sync: new guests inherit the jump host (`JP`) of their Proxmox host; previously they were added without it and every task failed with a connection timeout although the analysis had reached them via the jump host.
 - Proxmox sync: commented-out inventory records (same host, VMID and name) count as deliberately disabled and are no longer re-added as new active entries.
 - Weekly summary: report unattended-upgrades audit gaps (GAP) as warnings instead of hiding them behind a successful task result.
