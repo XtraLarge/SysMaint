@@ -9,6 +9,10 @@
 #   Host-Feld angepasst.
 # - Verschwundene Gaeste sowie Namens- und IP-Abweichungen werden nur gemeldet,
 #   nie automatisch entfernt.
+# - Auskommentierte Datensaetze (z. B. "# V #110 #name ...") gelten als bewusst
+#   deaktiviert: derselbe Gast (Host, VMID, Name) wird nicht erneut eingetragen.
+# - Neue Gaeste erben den Jump-Host (JP) ihres Proxmox-Hosts, damit die Tasks
+#   sie auf demselben Weg erreichen wie die Analyse.
 # - Gestoppte Gaeste werden als STOPPED gemeldet (Auswertung im Wochenlauf).
 # - Ist das Verzeichnis der Inventardatei ein Git-Repository, wird jede
 #   Aenderung dort committet; sonst wird wie bisher eine .bak-Kopie angelegt.
@@ -93,17 +97,30 @@ source "$SYSTEMS_FILE"
 IFS=$' \t\n'
 systems_init
 
-HOST_FIELD_INDEX=-1
+HOST_FIELD_INDEX=-1 ID_FIELD_INDEX=-1 NAME_FIELD_INDEX=-1
 for i in "${!HEAD[@]}"; do
   [[ ${HEAD[$i]} == Host ]] && HOST_FIELD_INDEX=$i
+  [[ ${HEAD[$i]} == ID ]] && ID_FIELD_INDEX=$i
+  [[ ${HEAD[$i]} == Name ]] && NAME_FIELD_INDEX=$i
 done
 (( HOST_FIELD_INDEX >= 0 )) || { err "Feld Host fehlt in der Kopfzeile von $SYSTEMS_FILE"; exit 2; }
 
 declare -A PX_IP=() PX_JP=()
 declare -A INV_ENTRY=()      # "<px>|<vmid>" -> "<name>|<ip>"
 declare -A INV_BY_ID=()      # "<vmid>|<name lowercase>" -> "<px>"
+declare -A INV_DISABLED=()   # "<px>|<vmid>" -> "<name>" (auskommentierte Datensaetze)
 
 for line in "${HOSTNAMES[@]}"; do
+  # Auskommentierter Datensatz = bewusst deaktivierter Gast. Das Host-Feld darf
+  # danach noch einen Freitext-Kommentar tragen, deshalb nur das erste Wort.
+  if [[ $line =~ ^#[[:space:]]*[PVN][[:space:]]*# ]] && (( ID_FIELD_INDEX >= 0 && NAME_FIELD_INDEX >= 0 )); then
+    IFS='#' read -r -a dfields <<< "${line#\#}"
+    d_id=${dfields[ID_FIELD_INDEX]:-}; d_id=${d_id//[[:space:]]/}
+    d_name=${dfields[NAME_FIELD_INDEX]:-}; d_name=${d_name//[[:space:]]/}
+    read -r d_host _ <<< "${dfields[HOST_FIELD_INDEX]:-}"
+    [[ -n $d_id && -n $d_host ]] && INV_DISABLED["$d_host|$d_id"]=$d_name
+    continue
+  fi
   [[ $line == \#* || $line == \!* || -z ${line//[[:space:]]/} ]] && continue
   LINE=$line
   element
@@ -227,11 +244,11 @@ analyse_guest() {
 }
 
 format_entry() {
-  local vmid=$1 vname=$2 ip=$3 bs=$4 flags=$5 px=$6
+  local vmid=$1 vname=$2 ip=$3 bs=$4 flags=$5 px=$6 jp=${7:-}
   local -a f
   read -r -a f <<< "$flags"
   printf '%-5s#%-4s#%-25s#%-14s#%-4s#%-3s#%-3s#%-3s#%-3s#%-3s#%-3s#%-3s#%-4s#%-10s#%-6s#' \
-    V "$vmid" "$vname" "$ip" "$bs" "${f[0]}" "${f[1]}" "${f[2]}" "${f[3]}" "${f[4]}" "${f[5]}" "${f[6]}" "" "" "$px"
+    V "$vmid" "$vname" "$ip" "$bs" "${f[0]}" "${f[1]}" "${f[2]}" "${f[3]}" "${f[4]}" "${f[5]}" "${f[6]}" "$jp" "" "$px"
 }
 
 # Fuegt eine Zeile hinter dem letzten Eintrag mit Host=<px> ein; gibt es keinen,
@@ -307,6 +324,11 @@ for key in $(printf '%s\n' "${!LIVE[@]}" | sort -t'|' -k1,1 -k2,2n); do
     continue
   fi
 
+  if [[ -n ${INV_DISABLED[$key]+x} && ${INV_DISABLED[$key],,} == "${vname,,}" ]]; then
+    say "Uebersprungen: ${vname} (${vmid}) auf ${px} ist im Inventar auskommentiert (deaktiviert)"
+    continue
+  fi
+
   old_px=${INV_BY_ID["$vmid|${vname,,}"]:-}
   if [[ -n $old_px && $old_px != "$px" && -z ${LIVE["$old_px|$vmid"]+x} ]]; then
     report MOVED "$px" "$typ" "$vmid" "$vname" "$(first_ip "$ips")" "Host ${old_px} -> ${px}"
@@ -325,7 +347,7 @@ for key in $(printf '%s\n' "${!LIVE[@]}" | sort -t'|' -k1,1 -k2,2n); do
     NEEDS_REVIEW=1
   fi
   if (( ! DRY_RUN )); then
-    insert_entry "$px" "$(format_entry "$vmid" "$vname" "${ip:-}" "$bs" "$flags" "$px")"
+    insert_entry "$px" "$(format_entry "$vmid" "$vname" "${ip:-}" "$bs" "$flags" "$px" "${PX_JP[$px]:-}")"
     CHANGES+=("NEW $vname ($vmid) auf ${px}: BS=${bs} Flags=${flags// /,}")
   fi
 done

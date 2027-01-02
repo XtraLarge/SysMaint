@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Proxmox sync: new guests inherit the jump host (`JP`) of their Proxmox host; previously they were added without it and every task failed with a connection timeout although the analysis had reached them via the jump host.
+- Proxmox sync: commented-out inventory records (same host, VMID and name) count as deliberately disabled and are no longer re-added as new active entries.
 - Weekly summary: report unattended-upgrades audit gaps (GAP) as warnings instead of hiding them behind a successful task result.
 - Update task: while the pre-update hook holds packages, no automatic reboot is
   queued for the host in that run (also with `FR=1`); previously a pending
